@@ -1,7 +1,10 @@
-vim.g.mapleader = " "
-vim.g.maplocalleader = "\\"
-
-require("config.options")
-require("config.keymaps")
-require("config.autocmds")
-require("config.lazy")
+-- Your Neovim config starts here. It is empty on purpose: Neovim runs with
+-- its defaults until you add something.
+--
+-- Try changes live with `make dev` (this folder is mounted into the
+-- container), then `make build` to bake them into the image.
+--
+-- Good first reads inside Neovim:
+--   :Tutor              interactive tutorial
+--   :help lua-guide     configuring Neovim with Lua
+--   :help options       every option you can set with vim.o / vim.opt

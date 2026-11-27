@@ -78,7 +78,10 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Startup check
-        run: docker run --rm neovim-profile:ci --headless "+lua require('config.install').check()"
+        run: |
+          docker run --rm neovim-profile:ci --version
+          docker run --rm neovim-profile:ci --headless \
+            "+lua if vim.v.errmsg ~= '' then io.stderr:write(vim.v.errmsg .. '\n') vim.cmd('cquit 1') end" +qa
 
       - name: Image size
         run: docker image ls neovim-profile:ci --format '{{.Size}}' | tee -a "$GITHUB_STEP_SUMMARY"
