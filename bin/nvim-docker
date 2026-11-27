@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Run the dockerized Neovim on the current directory.
+#   nvim-docker [nvim args...]
+# Env:
+#   NVIM_DOCKER_IMAGE  image to run (default: neovim-profile:latest)
+#   NVIM_DOCKER_DEV=1  mount this repo's nvim/ over the baked config (live edits)
+set -euo pipefail
+
+image="${NVIM_DOCKER_IMAGE:-neovim-profile:latest}"
+repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+home=/home/dev
+
+args=(
+  --rm --interactive --tty
+  --hostname nvim
+  --env TERM --env COLORTERM=truecolor
+  # Same path as on the host, so absolute paths and LSP roots match.
+  --volume "$PWD:$PWD" --workdir "$PWD"
+  # Persist undo history, shada and sessions between runs.
+  --volume neovim-profile-state:$home/.local/state/nvim
+)
+
+[[ -f $HOME/.gitconfig ]] && args+=(--volume "$HOME/.gitconfig:$home/.gitconfig:ro")
+[[ -n ${NVIM_DOCKER_DEV:-} ]] && args+=(--volume "$repo/nvim:$home/.config/nvim")
+
+exec docker run "${args[@]}" "$image" "$@"
