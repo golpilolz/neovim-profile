@@ -27,19 +27,29 @@ The current directory is mounted at the same path inside the container. Files
 outside it are not reachable. Undo history and shada persist in the
 `neovim-profile-state` Docker volume; `~/.gitconfig` is mounted read-only.
 
-### Using the published image
+### Using the published image (no clone needed)
 
-CI pushes the image to Docker Hub as `<namespace>/neovim-profile` (`latest`
-from `main`, `X.Y.Z` / `X.Y` from `vX.Y.Z` tags, plus `sha-<commit>`). To use
-it instead of a local build:
+CI pushes the image to Docker Hub as
+[`golpilolz/neovim-profile`](https://hub.docker.com/r/golpilolz/neovim-profile)
+(`latest` from `main`, `X.Y.Z` / `X.Y` from `vX.Y.Z` tags, plus
+`sha-<commit>`). Add this alias to `~/.bashrc` / `~/.zshrc`:
 
 ```sh
-export NVIM_DOCKER_IMAGE=<namespace>/neovim-profile:latest
-nvim-docker
+alias v='docker run --rm -it -e TERM -e COLORTERM=truecolor -v "$PWD:$PWD" -w "$PWD" -v neovim-profile-state:/home/dev/.local/state/nvim golpilolz/neovim-profile:latest'
 ```
 
-The published image runs as UID/GID 1000. If your host user differs, build
-locally with `make build` so edited files keep the right owner.
+Then `v` edits the current folder and `v src/app.ts` opens a file. Keep the
+single quotes so `$PWD` is expanded when you run `v`, not when the alias is
+defined. To pass your git identity too, add
+`-v "$HOME/.gitconfig:/home/dev/.gitconfig:ro"` (only if the file exists,
+otherwise Docker creates a directory in its place).
+
+With a clone of this repo, `bin/nvim-docker` does the same thing:
+`NVIM_DOCKER_IMAGE=golpilolz/neovim-profile:latest nvim-docker`.
+
+The published image runs as UID/GID 1000 (check with `id -u`). If your host
+user differs, build locally with `make build` so edited files keep the right
+owner.
 
 ## What's inside
 
@@ -51,18 +61,22 @@ locally with `make build` so edited files keep the right owner.
   that supports it). Paste from the host with your terminal's paste shortcut.
 - Icons need a Nerd Font in the host terminal.
 
-## Keys (leader = space)
+## Documentation
+
+- [Usage guide](docs/usage.md): running it, everyday workflows, supported
+  languages, troubleshooting.
+- [Shortcuts](docs/keymaps.md): every shortcut, grouped by task.
+
+Most used (leader = Space; press it alone to list everything):
 
 | Key | Action |
 | --- | --- |
-| `<leader><space>` / `<leader>fg` | find files / live grep |
-| `<leader>fb` `fr` `fh` `fd` `fs` | buffers, recent, help, diagnostics, symbols |
-| `-` | file explorer (oil) |
-| `gd` `grr` `gri` `grn` `gra` `K` | definition, references, implementation, rename, code action, hover |
-| `<leader>lf` | format |
-| `]h` `[h` `<leader>g…` | git hunks |
-
-`<leader>` alone shows everything through which-key.
+| `<leader><space>` / `<leader>fg` | Find files / search text |
+| `-` | File explorer |
+| `gd` / `grr` / `K` | Definition / references / documentation |
+| `grn` / `gra` | Rename / code actions |
+| `]d` / `<leader>xe` | Next diagnostic / show it |
+| `<leader>lf` | Format |
 
 ## Development
 

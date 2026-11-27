@@ -16,6 +16,10 @@ make dev      # interactive run with ./nvim mounted (iterate on Lua without rebu
 make update   # delete lazy-lock.json, build the `builder` stage, extract the new lockfile, rebuild
 ```
 
+`make check` runs the local `neovim-profile:latest` image with `./nvim` mounted, so Lua changes are checked without rebuilding, but Dockerfile or `languages.lua` tool/parser changes need `make build` first.
+
+Adding a language: add its parser, mason package and binary to `nvim/lua/config/languages.lua` (`parsers`, `tools`, `executables`), map its formatter in `nvim/lua/plugins/format.lua`, then `make build && make check`. Adding a plugin: a new file in `nvim/lua/plugins/` is picked up automatically (lazy.nvim `import = "plugins"`); run `make update` or `make build` so `lazy-lock.json` stays committed and in sync.
+
 Manual test of LSP/treesitter on a file: `docker run --rm -v "$PWD:$PWD" -w "$PWD" -v <repo>/nvim:/home/dev/.config/nvim neovim-profile --headless -c 'edit f.lua' -c 'lua ...' -c 'qa!'`.
 
 ## Architecture
@@ -34,6 +38,6 @@ Size tricks that look odd but are deliberate:
 
 Mason and nvim-treesitter are `lazy = false` on purpose: mason must add its `bin/` to PATH at startup, and the build steps call them headless.
 
-**CI** (`.github/workflows/docker.yml`): on changes to `Dockerfile`, `.dockerignore`, `nvim/**` or the workflow, builds with the GHA cache, runs `config.install.check()` in the built image, then pushes to Docker Hub (`DOCKERHUB_USERNAME` variable or secret + `/neovim-profile`, `secrets.DOCKERHUB_TOKEN`). PRs build + check only. Published images use the default UID/GID 1000. amd64 only (the Dockerfile handles arm64 but it isn't built in CI). Validate edits with `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest`.
+**CI** (`.github/workflows/docker.yml`): on changes to `Dockerfile`, `.dockerignore`, `nvim/**` or the workflow, builds with the GHA cache, runs `config.install.check()` in the built image, then pushes to Docker Hub (`DOCKERHUB_USERNAME` variable or secret + `/neovim-profile`, `secrets.DOCKERHUB_TOKEN`). PRs build + check only. Published as `golpilolz/neovim-profile` on Docker Hub (the username appears to be stored as a secret, so it may show as `***` in CI logs). README-only changes don't trigger a publish. Published images use the default UID/GID 1000. amd64 only (the Dockerfile handles arm64 but it isn't built in CI). Validate edits with `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest`.
 
-Inside the container the user is `dev` (`/home/dev`); the wrapper mounts `$PWD` at the same path, a named volume `neovim-profile-state` at `~/.local/state/nvim`, and `~/.gitconfig` read-only. `NVIM_DOCKER_DEV=1` mounts `./nvim` over the baked config.
+Inside the container the user is `dev` (`/home/dev`); the wrapper mounts `$PWD` at the same path, a named volume `neovim-profile-state` at `~/.local/state/nvim`, and `~/.gitconfig` read-only. `NVIM_DOCKER_DEV=1` mounts `./nvim` over the baked config. The same `docker run` flags also appear as the shell alias in `README.md` and `docs/usage.md`; keep them in sync. `docs/keymaps.md` documents every shortcut (profile + plugin defaults + Neovim built-ins): update it when changing keymaps in `nvim/lua/config/keymaps.lua`, `autocmds.lua` or plugin specs.
